@@ -1,7 +1,10 @@
 # Monitor 6 subredes - Cable Analyzer + Hash Display
-# Todas las consolas ON mostrando su icono independiente
+# Hash Display NO admite Setting directo: vincula cada
+# consola con Data Disk a IC Housing (o a RedXMem)
 define ANALYZER 1036015121    # StructureCableAnalysizer
 define CONSOLE HASH("StructureConsole")
+define MEMORY HASH("StructureLogicMemory")
+define ON_WHEN_OK 0           # 0=OFF si OK, 1=siempre ON
 
 # Umbrales Heavy Cable (100kW) y margen de suministro
 define W_LOAD 80000           # >=80 kW -> LOAD
@@ -9,7 +12,7 @@ define W_CRIT 90000           # >=90 kW -> CRIT
 define W_DEF 10               # Req-Pot >10 W -> CRIT
 define POT_WARN 0.70          # Act >=70% de Pot -> LOW
 
-# Iconos (siempre prefabs Item* con sprite en Hash Display)
+# Iconos (solo prefabs Item* para que Hash Display dibuje)
 define ICON_OK HASH("ItemBatteryCellLarge")
 define ICON_LOW HASH("ItemBatteryCell")
 define ICON_LOAD HASH("ItemCableCoilHeavy")
@@ -18,14 +21,16 @@ define ICON_ERR -1792787349   # ItemCableAnalyser
 
 alias aName r0
 alias cName r1
-alias pAct r2
-alias pReq r3
-alias pPot r4
-alias icon r5
-alias sev r6
-alias topSev r7
-alias topIcon r8
-alias tmp r9
+alias mName r2
+alias pAct r3
+alias pReq r4
+alias pPot r5
+alias icon r6
+alias cOn r7
+alias sev r8
+alias topSev r9
+alias topIcon r10
+alias tmp r11
 
 main:
 yield
@@ -33,26 +38,33 @@ move topSev 0
 move topIcon ICON_OK
 move aName HASH("Red1Analyzer")
 move cName HASH("Red1Consola")
+move mName HASH("Red1Mem")
 jal check_net
 move aName HASH("Red2Analyzer")
 move cName HASH("Red2Consola")
+move mName HASH("Red2Mem")
 jal check_net
 move aName HASH("Red3Analyzer")
 move cName HASH("Red3Consola")
+move mName HASH("Red3Mem")
 jal check_net
 move aName HASH("Red4Analyzer")
 move cName HASH("Red4Consola")
+move mName HASH("Red4Mem")
 jal check_net
 move aName HASH("Red5Analyzer")
 move cName HASH("Red5Consola")
+move mName HASH("Red5Mem")
 jal check_net
 move aName HASH("GenericRedAnalyzer")
 move cName HASH("GenericRedConsola")
+move mName HASH("GenericRedMem")
 jal check_net
 s db Setting topIcon
 j main
 
 check_net:
+move cOn 1
 lbn pAct ANALYZER aName PowerActual 0
 bnan pAct set_err
 lbn pReq ANALYZER aName PowerRequired 0
@@ -70,6 +82,7 @@ bge pAct tmp set_low
 # OK
 move sev 0
 move icon ICON_OK
+move cOn ON_WHEN_OK
 j apply_ui
 set_low:
 move sev 1
@@ -91,6 +104,6 @@ ble sev topSev skip_top
 move topSev sev
 move topIcon icon
 skip_top:
-sbn CONSOLE cName On 1
-sbn CONSOLE cName Setting icon
+sbn CONSOLE cName On cOn
+sbn MEMORY mName Setting icon
 j ra
