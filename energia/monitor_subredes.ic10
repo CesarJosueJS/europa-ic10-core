@@ -1,0 +1,96 @@
+# Monitor 6 subredes - Cable Analyzer + Hash Display
+# Todas las consolas ON mostrando su icono independiente
+define ANALYZER 1036015121    # StructureCableAnalysizer
+define CONSOLE HASH("StructureConsole")
+
+# Umbrales Heavy Cable (100kW) y margen de suministro
+define W_LOAD 80000           # >=80 kW -> LOAD
+define W_CRIT 90000           # >=90 kW -> CRIT
+define W_DEF 10               # Req-Pot >10 W -> CRIT
+define POT_WARN 0.70          # Act >=70% de Pot -> LOW
+
+# Iconos (siempre prefabs Item* con sprite en Hash Display)
+define ICON_OK HASH("ItemBatteryCellLarge")
+define ICON_LOW HASH("ItemBatteryCell")
+define ICON_LOAD HASH("ItemCableCoilHeavy")
+define ICON_CRIT HASH("ItemBatteryCellNuclear")
+define ICON_ERR -1792787349   # ItemCableAnalyser
+
+alias aName r0
+alias cName r1
+alias pAct r2
+alias pReq r3
+alias pPot r4
+alias icon r5
+alias sev r6
+alias topSev r7
+alias topIcon r8
+alias tmp r9
+
+main:
+yield
+move topSev 0
+move topIcon ICON_OK
+move aName HASH("Red1Analyzer")
+move cName HASH("Red1Consola")
+jal check_net
+move aName HASH("Red2Analyzer")
+move cName HASH("Red2Consola")
+jal check_net
+move aName HASH("Red3Analyzer")
+move cName HASH("Red3Consola")
+jal check_net
+move aName HASH("Red4Analyzer")
+move cName HASH("Red4Consola")
+jal check_net
+move aName HASH("Red5Analyzer")
+move cName HASH("Red5Consola")
+jal check_net
+move aName HASH("GenericRedAnalyzer")
+move cName HASH("GenericRedConsola")
+jal check_net
+s db Setting topIcon
+j main
+
+check_net:
+lbn pAct ANALYZER aName PowerActual 0
+bnan pAct set_err
+lbn pReq ANALYZER aName PowerRequired 0
+lbn pPot ANALYZER aName PowerPotential 0
+# CRIT: sin potencia (<=0), >=90kW o deficit (brownout)
+ble pPot 0 set_crit
+bge pAct W_CRIT set_crit
+sub tmp pReq pPot
+bgt tmp W_DEF set_crit
+# LOAD: cable pesado >=80kW
+bge pAct W_LOAD set_load
+# LOW: consumo >=70% de la potencia disponible (pPot)
+mul tmp pPot POT_WARN
+bge pAct tmp set_low
+# OK
+move sev 0
+move icon ICON_OK
+j apply_ui
+set_low:
+move sev 1
+move icon ICON_LOW
+j apply_ui
+set_load:
+move sev 2
+move icon ICON_LOAD
+j apply_ui
+set_err:
+move sev 3
+move icon ICON_ERR
+j apply_ui
+set_crit:
+move sev 4
+move icon ICON_CRIT
+apply_ui:
+ble sev topSev skip_top
+move topSev sev
+move topIcon icon
+skip_top:
+sbn CONSOLE cName On 1
+sbn CONSOLE cName Setting icon
+j ra
