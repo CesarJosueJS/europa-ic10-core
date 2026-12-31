@@ -1,0 +1,47 @@
+# Control Generador (Histéresis 15% - 85%)
+# Pin d0: Generador de combustible solido (813146305)
+# Lee por red todas las Station Battery (-400115994) del pack
+# db Setting: 0..100 (% carga) | -10 sin d0 | -20 sin baterias en red
+define BAT -400115994          # StructureBattery
+define BAT_MODE 0              # 0=Average (media pack) | 2=Minimum (mas baja)
+define LOW_RATIO 0.15          # <=15% -> ENCENDER
+define HIGH_RATIO 0.85         # >=85% -> APAGAR
+
+alias ratio r0
+alias genOn r1
+alias pct r2
+
+move genOn 0
+bdns d0 main
+l genOn d0 On
+
+main:
+yield
+bdns d0 err_gen
+lb ratio BAT Ratio BAT_MODE
+bnan ratio err_bat
+mul pct ratio 100
+round pct pct
+s db Setting pct
+ble ratio LOW_RATIO turn_on
+bge ratio HIGH_RATIO turn_off
+j apply
+
+turn_on:
+move genOn 1
+j apply
+
+turn_off:
+move genOn 0
+
+apply:
+s d0 On genOn
+j main
+
+err_gen:
+s db Setting -10
+j main
+
+err_bat:
+s db Setting -20
+j main
