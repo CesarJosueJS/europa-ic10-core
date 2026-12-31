@@ -1,0 +1,123 @@
+# Control Taller (Cola d0-d3 d4=Vend d5=Stk db[20..27])
+sb 163728359 On 1
+sb 163728359 Setting 0
+sb 163728359 SettingOutput 0
+s d5 On 1
+push HASH("Iron")
+push HASH("Copper")
+push HASH("Gold")
+push HASH("Silicon")
+push HASH("Steel")
+push HASH("Electrum")
+push HASH("Invar")
+push HASH("Constantan")
+push HASH("Solder")
+push HASH("Astroloy")
+push HASH("Hastelloy")
+push HASH("Inconel")
+push HASH("Stellite")
+push HASH("Waspaloy")
+move r0 20
+init_q:
+put db r0 0
+add r0 r0 1
+blt r0 28 init_q
+s db Setting 0
+main:
+yield
+bdns d4 main
+bdns d5 main
+move r0 0
+q_scan:
+add r10 r0 24
+get r2 db r10
+bgtz r2 run_job
+add r0 r0 1
+blt r0 4 q_scan
+j main
+run_job:
+bdns dr0 err_clr
+l r10 dr0 RecipeHash
+beqz r10 err_clr
+seq r10 r0 0
+sbn 163728359 HASH("TornoTolva") Mode r10
+seq r10 r0 1
+sbn 163728359 HASH("ImpresoraTolva") Mode r10
+seq r10 r0 2
+sbn 163728359 HASH("DobladoraTolva") Mode r10
+seq r10 r0 3
+sbn 163728359 HASH("HerramientasTolva") Mode r10
+s db Setting r2
+move sp 14
+reag_loop:
+blez sp launch_craft
+pop r3
+lr r10 dr0 2 r3
+mul r10 r10 r2
+lr r11 dr0 0 r3
+sub r5 r10 r11
+blez r5 reag_loop
+ceil r5 r5
+rmap r4 dr0 r3
+disp_loop:
+min r7 r5 500
+sbn 163728359 HASH("StackerTolva") Mode 1
+s d5 Mode 1
+s d5 Setting 500
+move r6 0
+feed_stk:
+s d4 RequestHash r4
+move r8 16
+wait_stk:
+yield
+ls r10 d5 2 Quantity
+bgt r10 r6 got_more
+sub r8 r8 1
+bgtz r8 wait_stk
+move r11 0
+j do_flush
+got_more:
+move r6 r10
+blt r6 r7 feed_stk
+s d5 Setting r7
+yield
+seq r10 r7 r6
+xor r11 r10 1
+s d5 Mode r11
+s d5 Output r11
+s d5 Activate r10
+sleep 2
+s d5 Output 0
+s d5 Activate 0
+ls r10 d5 2 Quantity
+sub r11 r6 r10
+sub r5 r5 r11
+do_flush:
+sbn 163728359 HASH("StackerTolva") Mode 0
+blez r10 no_rem
+s d5 Setting r10
+s d5 Mode 0
+s d5 Activate 1
+sleep 2
+s d5 Activate 0
+no_rem:
+blez r11 err_out
+bgtz r5 disp_loop
+j reag_loop
+err_out:
+s db Setting -99
+err_clr:
+add r10 r0 24
+put db r10 0
+j main
+launch_craft:
+sleep 3
+s dr0 On 1
+l r9 dr0 ExportCount
+add r9 r9 r2
+add r10 r0 20
+put db r10 r9
+add r10 r0 24
+put db r10 0
+s db Setting 0
+j main

@@ -1,0 +1,126 @@
+# Inventario Vending (d0=CentralitaDeRecursos)
+# 18 LEDs (-815193061) + 18 Logic Memory (Mem*) para Hash Display
+define LED -815193061
+define MEM HASH("StructureLogicMemory")
+define N 18
+define SLOT_MIN 2
+define SLOT_MAX 101
+define LOW_G 50
+define COL_OK 2
+define COL_LOW 3
+define COL_ZERO 4
+push HASH("ItemIronIngot")
+push HASH("ItemCopperIngot")
+push HASH("ItemGoldIngot")
+push HASH("ItemSiliconIngot")
+push HASH("ItemSteelIngot")
+push HASH("ItemLeadIngot")
+push HASH("ItemNickelIngot")
+push HASH("ItemSilverIngot")
+push HASH("ItemElectrumIngot")
+push HASH("ItemInvarIngot")
+push HASH("ItemConstantanIngot")
+push HASH("ItemSolderIngot")
+push HASH("ItemAstroloyIngot")
+push HASH("ItemHastelloyIngot")
+push HASH("ItemInconelIngot")
+push HASH("ItemStelliteIngot")
+push HASH("ItemWaspaloyIngot")
+push HASH("ItemSolidFuel")
+push HASH("LedHierro")
+push HASH("LedCobre")
+push HASH("LedOro")
+push HASH("LedSilicio")
+push HASH("LedAcero")
+push HASH("LedPlomo")
+push HASH("LedNiquel")
+push HASH("LedPlata")
+push HASH("LedElectrum")
+push HASH("LedInvar")
+push HASH("LedConstantan")
+push HASH("LedSolder")
+push HASH("LedAstroloy")
+push HASH("LedHastelloy")
+push HASH("LedInconel")
+push HASH("LedStellite")
+push HASH("LedWaspaloy")
+push HASH("LedHydrocarbon")
+push HASH("MemHierro")
+push HASH("MemCobre")
+push HASH("MemOro")
+push HASH("MemSilicio")
+push HASH("MemAcero")
+push HASH("MemPlomo")
+push HASH("MemNiquel")
+push HASH("MemPlata")
+push HASH("MemElectrum")
+push HASH("MemInvar")
+push HASH("MemConstantan")
+push HASH("MemSolder")
+push HASH("MemAstroloy")
+push HASH("MemHastelloy")
+push HASH("MemInconel")
+push HASH("MemStellite")
+push HASH("MemWaspaloy")
+push HASH("MemHydrocarbon")
+move r0 0
+init_z:
+add r1 r0 54
+put db r1 0
+add r1 r0 18
+get r2 db r1
+sbn LED r2 On 1
+sbn LED r2 Mode 0
+add r0 r0 1
+blt r0 N init_z
+scan_start:
+yield
+bdns d0 err_d0
+move r0 SLOT_MIN
+slot_loop:
+bgt r0 SLOT_MAX upd_start
+ls r1 d0 r0 OccupantHash
+beqz r1 next_slot
+ls r2 d0 r0 Quantity
+blez r2 next_slot
+move r3 0
+find_m:
+get r4 db r3
+bne r4 r1 next_m
+add r5 r3 54
+get r6 db r5
+add r6 r6 r2
+put db r5 r6
+j next_slot
+next_m:
+add r3 r3 1
+blt r3 N find_m
+next_slot:
+add r0 r0 1
+j slot_loop
+upd_start:
+move r0 0
+upd_loop:
+add r1 r0 54
+get r2 db r1
+put db r1 0
+add r1 r0 18
+get r3 db r1
+sbn LED r3 Setting r2
+move r4 COL_OK
+bge r2 LOW_G set_col
+move r4 COL_LOW
+bgtz r2 set_col
+move r4 COL_ZERO
+set_col:
+sbn LED r3 Color r4
+add r1 r0 36
+get r3 db r1
+get r4 db r0
+sbn MEM r3 Setting r4
+add r0 r0 1
+blt r0 N upd_loop
+j scan_start
+err_d0:
+s db Setting -10
+j scan_start

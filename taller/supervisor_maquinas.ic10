@@ -1,0 +1,60 @@
+# Supervisor Paralelo + Captura de Cola en Tiempo Real
+# d0=Torno d1=Impresora d2=Dobladora d3=Herramientas
+# d4=IC Housing de control_taller (pila 20..23 activos, 24..27 cola)
+# Cancelar lote activo: apaga la maquina (On=0) 1 segundo
+push HASH("TornoBoton")
+push HASH("ImpresoraBoton")
+push HASH("DobladoraBoton")
+push HASH("HerramientasBoton")
+push HASH("TornoDial")
+push HASH("ImpresoraDial")
+push HASH("DobladoraDial")
+push HASH("HerramientasDial")
+main:
+yield
+bdns d4 err_d4
+move r0 0
+move r5 0
+loop:
+bdns dr0 next_m
+add r1 r0 20
+get r2 d4 r1
+blez r2 chk_q
+l r3 dr0 On
+beqz r3 stop_m
+l r3 dr0 ExportCount
+bge r3 r2 stop_m
+add r5 r5 1
+l r4 dr0 Activate
+bnez r4 next_m
+s dr0 Activate 1
+j next_m
+stop_m:
+s dr0 Activate 0
+put d4 r1 0
+j next_m
+chk_q:
+add r6 r0 24
+get r7 d4 r6
+bgtz r7 cnt_q
+get r8 db r0
+lbn r9 491845673 r8 Setting 0
+beqz r9 next_m
+l r9 dr0 RecipeHash
+beqz r9 next_m
+add r8 r0 4
+get r8 db r8
+lbn r9 554524804 r8 Setting 0
+max r9 r9 1
+put d4 r6 r9
+sbn 554524804 r8 Setting 0
+cnt_q:
+add r5 r5 1
+next_m:
+add r0 r0 1
+blt r0 4 loop
+s db Setting r5
+j main
+err_d4:
+s db Setting -40
+j main
