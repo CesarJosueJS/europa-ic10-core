@@ -1,0 +1,118 @@
+# Ventilacion Respirable Taller (30% O2 / 70% N2 + Retorno)
+# d0=VentAire d1=VentRetorno d2=SensorGasVentAire d3=SensorGasVentRetorno
+# db Setting: 1=Seguro | 2=Renovando | 3=Presion | -1=Peligro | -10=Pin
+define MODE_IN 0               # Outward: mete aire a sala [Confirmar]
+define MODE_OUT 1              # Inward: saca aire a retorno [Confirmar]
+define P_LOW 98
+define P_TARGET 101
+define P_MAX_IN 102
+define P_HIGH 105
+define P_SAFE_OUT 85           # Anti-vacio: VentRetorno nunca baja de 85 kPa
+define CO2_ON 0.005            # >=0.5% CO2 -> renovar
+define CO2_OFF 0.001           # <=0.1% CO2 -> limpio
+define TOX_ON 0.0005           # >=0.05% Pollutant/Methane -> renovar
+define TOX_OFF 0.0001          # <=0.01% -> limpio
+define O2_MIN 0.22
+define O2_MAX 0.40
+define O2_OK_LO 0.26
+define O2_OK_HI 0.34
+define T_MIN 290               # 17 C
+define T_MAX 300               # 27 C
+alias pAvg r0
+alias tAvg r1
+alias o2Min r2
+alias o2Max r3
+alias co2 r4
+alias tox r5
+alias dirty r6
+alias fillP r7
+alias ventP r8
+alias vIn r9
+alias vOut r10
+alias tmp r11
+alias tmp2 r12
+move dirty 0
+move fillP 0
+move ventP 0
+main:
+yield
+bdns d0 err_pin
+bdns d1 err_pin
+bdns d2 err_pin
+bdns d3 err_pin
+s d0 Mode MODE_IN
+s d0 PressureExternal P_TARGET
+s d1 Mode MODE_OUT
+s d1 PressureExternal P_SAFE_OUT
+l pAvg d2 Pressure
+l tmp d3 Pressure
+add pAvg pAvg tmp
+div pAvg pAvg 2
+l tAvg d2 Temperature
+l tmp d3 Temperature
+add tAvg tAvg tmp
+div tAvg tAvg 2
+l tmp d2 RatioOxygen
+l tmp2 d3 RatioOxygen
+min o2Min tmp tmp2
+max o2Max tmp tmp2
+l tmp d2 RatioCarbonDioxide
+l tmp2 d3 RatioCarbonDioxide
+max co2 tmp tmp2
+l tmp d2 RatioPollutant
+l tmp2 d3 RatioPollutant
+max tox tmp tmp2
+l tmp d2 RatioMethane
+l tmp2 d3 RatioMethane
+max tmp tmp tmp2
+max tox tox tmp
+bge co2 CO2_ON set_dirty
+bge tox TOX_ON set_dirty
+blt o2Min O2_MIN set_dirty
+bgt o2Max O2_MAX set_dirty
+bgt co2 CO2_OFF chk_p
+bgt tox TOX_OFF chk_p
+blt o2Min O2_OK_LO chk_p
+bgt o2Max O2_OK_HI chk_p
+move dirty 0
+j chk_p
+set_dirty:
+move dirty 1
+chk_p:
+slt tmp pAvg P_LOW
+select fillP tmp 1 fillP
+sge tmp pAvg P_TARGET
+select fillP tmp 0 fillP
+sgt tmp pAvg P_HIGH
+select ventP tmp 1 ventP
+sle tmp pAvg P_TARGET
+select ventP tmp 0 ventP
+slt tmp pAvg P_MAX_IN
+and tmp dirty tmp
+or vIn fillP tmp
+sgt tmp pAvg P_SAFE_OUT
+and tmp dirty tmp
+or vOut ventP tmp
+s d0 On vIn
+s d1 On vOut
+blt pAvg 70 st_warn
+bgt pAvg 130 st_warn
+blt tAvg T_MIN st_warn
+bgt tAvg T_MAX st_warn
+bnez dirty st_ren
+or tmp fillP ventP
+bnez tmp st_pres
+s db Setting 1
+j main
+st_ren:
+s db Setting 2
+j main
+st_pres:
+s db Setting 3
+j main
+st_warn:
+s db Setting -1
+j main
+err_pin:
+s db Setting -10
+j main
